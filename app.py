@@ -1,0 +1,58 @@
+from fastapi import FastAPI
+from datasets import load_dataset
+from schema import get_schema
+from generate import generate_sql
+from execute import run_query
+import json
+
+app = FastAPI()
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.post("/run-benchmark")
+def run_benchmark(n: int = 5):
+    ds = load_dataset("xlangai/spider", split="validation")
+
+    results = []
+    for i in range(n):
+        example = ds[i]
+        db_id = example["db_id"]
+        question = example["question"]
+        gold_sql = example["query"]
+        db_path = f"data/spider/database/{db_id}/{db_id}.sqlite"
+
+        schema = get_schema(db_path)
+        pred_sql = generate_sql(schema, question)
+
+        gold_rows, gold_err = run_query(db_path, gold_sql)
+        pred_rows, pred_err = run_query(db_path, pred_sql)
+
+        match = bool(gold_rows) and bool(pred_rows) and sorted(gold_rows) == sorted(pred_rows)
+
+        results.append({
+            "question": question,
+            "db_id": db_id,
+            "gold_sql": gold_sql,
+            "pred_sql": pred_sql,
+            "match": match,
+            "pred_error": pred_err,
+        })
+
+        print(f"[{i+1}/{n}] match={match}")
+
+    with open("results.jsonl", "a") as f:
+        for r in results:
+            f.write(json.dumps(r) + "\n")
+
+    correct = sum(r["match"] for r in results)
+    accuracy = correct / n if n else 0
+    print(f"\nAccuracy: {correct}/{n} ({accuracy*100:.1f}%)")
+
+    return {
+        "n": n,
+        "correct": correct,
+        "accuracy": round(accuracy, 3),
+        "results": results,
+    }
