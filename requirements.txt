@@ -1,3 +1,6 @@
 fastapi
 uvicorn
 datasets
+requests
+huggingface_hub
+anthropic
