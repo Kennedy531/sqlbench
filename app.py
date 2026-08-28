@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from datasets import load_dataset
 from schema import get_schema
 from generate import generate_sql
@@ -13,6 +13,8 @@ def health():
 
 @app.post("/run-benchmark")
 def run_benchmark(n: int = 5):
+    if n < 1 or n > 50:
+        raise HTTPException(status_code=400, detail="n must be between 1 and 50")
     ds = load_dataset("xlangai/spider", split="validation")
 
     results = []
