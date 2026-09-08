@@ -4,3 +4,4 @@ datasets
 requests
 huggingface_hub
 anthropic
+azure-monitor-opentelemetry

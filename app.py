@@ -4,6 +4,12 @@ from schema import get_schema
 from generate import generate_sql
 from execute import run_query
 import json
+import time 
+from azure.monitor.opentelemetry import configure_azure_monitor
+from opentelemetry import trace
+
+configure_azure_monitor()
+tracer = trace.get_tracer(__name__)
 
 app = FastAPI()
 
@@ -26,11 +32,15 @@ def run_benchmark(n: int = 5):
         db_path = f"data/spider/database/{db_id}/{db_id}.sqlite"
 
         schema = get_schema(db_path)
-        pred_sql = generate_sql(schema, question)
 
-        gold_rows, gold_err = run_query(db_path, gold_sql)
-        pred_rows, pred_err = run_query(db_path, pred_sql)
+        with tracer.start_as_current_span("generate_sql") as span:
+            span.set_attribute("db_id", db_id)
+            pred_sql = generate_sql(schema, question)
 
+        with tracer.start_as_current_span("execute_queries"):
+            gold_rows, gold_err = run_query(db_path, gold_sql)
+            pred_rows, pred_err = run_query(db_path, pred_sql)
+            
         match = bool(gold_rows) and bool(pred_rows) and sorted(gold_rows) == sorted(pred_rows)
 
         results.append({
