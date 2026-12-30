@@ -1,36 +1,65 @@
-name: Benchmark
+name: Checks
 
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "results.jsonl"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  benchmark:
+  tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+  benchmark:
+    needs: tests
+    # Every run is 50 paid model calls, and pull requests from forks can't read the API key.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
 
-      - name: Cache Spider databases
-        uses: actions/cache@v4
+      - name: Cache the Spider databases
+        id: spider
+        uses: actions/cache@v6
         with:
           path: data
           key: spider-data-v1
 
-      - name: Download data
+      - name: Download the databases
+        if: steps.spider.outputs.cache-hit != 'true'
         run: python download.py
 
-      - name: Run benchmark
+      - name: Run the benchmark
         env:
           LLM_BACKEND: anthropic
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ACCURACY_THRESHOLD: "0.70"
         run: python ci_benchmark.py
+
+      - name: Keep the answers
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-results
+          path: ci-results.jsonl
+          if-no-files-found: ignore

@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY download.py schema.py generate.py execute.py run.py analyze.py app.py ./
+COPY *.py ./
 
 RUN python download.py
 

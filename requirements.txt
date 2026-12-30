@@ -1,7 +1,8 @@
-fastapi
-uvicorn
-datasets
-requests
-huggingface_hub
-anthropic
+anthropic>=0.60,<3
 azure-monitor-opentelemetry
+datasets
+fastapi
+huggingface_hub
+opentelemetry-api
+requests
+uvicorn

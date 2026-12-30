@@ -1,18 +1,18 @@
+"""Print the questions a run got wrong: python analyze.py [results.jsonl]"""
 import json
+import sys
 
-failures = []
-with open("results.jsonl") as f:
-    for line in f:
-        r = json.loads(line)
-        if not r["match"]:
-            failures.append(r)
+if __name__ == "__main__":
+    path = sys.argv[1] if len(sys.argv) > 1 else "results.jsonl"
+    with open(path) as f:
+        results = [json.loads(line) for line in f if line.strip()]
+    misses = [r for r in results if not r["match"]]
 
-print(f"{len(failures)} failures out of 50\n")
-
-for r in failures:
-    print("Q:", r["question"])
-    print("GOLD:", r["gold_sql"])
-    print("PRED:", r["pred_sql"])
-    if r["pred_error"]:
-        print("ERROR:", r["pred_error"])
-    print("---")
+    print(f"{len(misses)} misses out of {len(results)}\n")
+    for r in misses:
+        print("Q:   ", r["question"])
+        print("GOLD:", r["gold_sql"])
+        print("PRED:", r["pred_sql"])
+        if r["pred_error"]:
+            print("ERROR:", r["pred_error"])
+        print("---")
