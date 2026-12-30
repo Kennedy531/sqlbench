@@ -4,6 +4,6 @@ data/
 __pycache__/
 *.pyc
 .env
-results.jsonl
+results*.jsonl
 tests/
 ci-results.jsonl

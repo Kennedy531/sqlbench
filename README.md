@@ -17,11 +17,18 @@ The interesting part isn't generating SQL. It's knowing how often the SQL is rig
 
 ## Results
 
-The saved run in [`results.jsonl`](results.jsonl) gets **44 of the first 50 validation questions right (88%)**. Those 50 questions cover only two databases, so read it as a smoke test and not as a Spider score.
+| Questions | Databases | Model | Right |
+|---|---|---|---|
+| 50 sampled from the whole validation set, fixed seed ([answers](results-sample.jsonl)) | 16 | Qwen 2.5 7B, running locally | **35 (70%)** |
+| The first 50 ([answers](results.jsonl)) | 2 | not recorded | 44 (88%) |
 
-`ci_benchmark.py` is the fairer check: 50 questions sampled across the whole validation set with a fixed seed. It runs as a manual GitHub Actions job, because every run is 50 paid model calls, and it fails below 70%.
+The first row is the fairer number. With 50 questions it is still a rough one, and it is not an official Spider score.
 
-The six misses:
+The 15 misses in the sample include five queries that SQLite refused to run. Two more filtered on `'Dog'` where the data says `'dog'`: the model only sees the table definitions, never the values. Showing it a few sample rows is the next thing to try.
+
+`ci_benchmark.py` produces the first row. It also runs on Claude Haiku as a manual GitHub Actions job, because every run is 50 paid model calls, and it fails below 70%.
+
+The six misses in the first 50:
 
 - **Clearly wrong (3):** `UNION` where the question needed `INTERSECT`, an average calculated where the table already had an `average` column, and an alias with a dot in it that SQLite rejects.
 - **Debatable (3):** a `LEFT JOIN` that also lists stadiums with no concerts, and two uses of `DISTINCT` where the reference keeps duplicates.
